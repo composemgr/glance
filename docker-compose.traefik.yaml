@@ -1,0 +1,46 @@
+name: glance
+x-logging: &default-logging
+  options:
+    max-size: '5m'
+    max-file: '1'
+  driver: json-file
+
+services:
+  app:
+    image: glanceapp/glance:latest
+    container_name: glance-app
+    domainname: ${BASE_DOMAIN_NAME:-example.com}
+    hostname: ${BASE_HOST_NAME:-$HOSTNAME}
+    restart: always
+    pull_policy: always
+    logging: *default-logging
+    environment:
+      TZ: ${TZ:-America/New_York}
+      CONTAINER_NAME: glance-app
+      HOSTNAME: ${BASE_HOST_NAME:-$HOSTNAME}
+    volumes:
+      - './volumes/data/glance:/app/assets'
+      - './volumes/config/glance:/app/config'
+      - '/var/run/docker.sock:/var/run/docker.sock:ro'
+    labels:
+      - 'traefik.enable=true'
+      - 'traefik.docker.network=traefik'
+      - 'traefik.http.routers.glance-app.entrypoints=http'
+      - 'traefik.http.routers.glance-app.rule=Host(`${BASE_HOST_NAME:-$HOSTNAME}`)'
+      - 'traefik.http.routers.glance-app.middlewares=glance-app-https-redirect'
+      - 'traefik.http.middlewares.glance-app-https-redirect.redirectscheme.scheme=https'
+      - 'traefik.http.routers.glance-app-secure.entrypoints=https'
+      - 'traefik.http.routers.glance-app-secure.rule=Host(`${BASE_HOST_NAME:-$HOSTNAME}`)'
+      - 'traefik.http.routers.glance-app-secure.tls.certresolver=cloudflare'
+      - 'traefik.http.routers.glance-app-secure.service=glance-app'
+      - 'traefik.http.services.glance-app.loadbalancer.server.port=8080'
+    networks:
+      - glance
+      - traefik
+
+networks:
+  glance:
+    name: glance
+    external: false
+  traefik:
+    external: true

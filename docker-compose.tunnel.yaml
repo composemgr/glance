@@ -1,0 +1,38 @@
+name: glance
+x-logging: &default-logging
+  options:
+    max-size: '5m'
+    max-file: '1'
+  driver: json-file
+
+services:
+  app:
+    image: glanceapp/glance:latest
+    container_name: glance-app
+    domainname: ${BASE_DOMAIN_NAME:-example.com}
+    hostname: ${BASE_HOST_NAME:-$HOSTNAME}
+    restart: always
+    pull_policy: always
+    logging: *default-logging
+    environment:
+      TZ: ${TZ:-America/New_York}
+      CONTAINER_NAME: glance-app
+      HOSTNAME: ${BASE_HOST_NAME:-$HOSTNAME}
+    volumes:
+      - './volumes/data/glance:/app/assets'
+      - './volumes/config/glance:/app/config'
+      - '/var/run/docker.sock:/var/run/docker.sock:ro'
+    labels:
+      - 'cloudflare.enable=true'
+      - 'cloudflare.service=http://glance-app:8080'
+      - 'cloudflare.hostname=${BASE_HOST_NAME:-$HOSTNAME}'
+    networks:
+      - glance
+      - cloudflare
+
+networks:
+  glance:
+    name: glance
+    external: false
+  cloudflare:
+    external: true
